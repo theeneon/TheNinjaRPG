@@ -116,7 +116,8 @@ export const quickPvpRouter = createTRPCRouter({
       );
       if (!result.rowsAffected)
         return errorResponse("Queue changed. Checking your battle.");
-      await deleteQuickEntries(ctx.drizzle, [entry.id], true);
+      // The claim is retired; the one-day queue cleanup removes any leftover row.
+      await deleteQuickEntries(ctx.drizzle, [entry.id], true).catch(() => undefined);
       return {
         success: true,
         message: "Left Quick PvP",

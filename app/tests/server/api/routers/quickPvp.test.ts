@@ -38,8 +38,10 @@ import {
   insertUserItems,
   insertUsers,
 } from "../../../setup/factories";
+import { failStatements } from "../../../setup/statements";
 import {
   callerFor,
+  callerForDatabase,
   describeWithDatabase,
   getTestDatabase,
   resetTables,
@@ -142,6 +144,27 @@ describeWithDatabase("Quick PvP", () => {
     await updateUserDataForGET3(db);
     expect((await quickPlayer(db, "one"))?.status).toBe("AWAKE");
     expect((await quickPlayer(db, "two"))?.status).toBe("QUEUED");
+  });
+  it("confirms a committed leave when retired-entry cleanup fails", async () => {
+    const db = await getTestDatabase();
+    await (await staff()).setEnabled({ enabled: true });
+    const caller = await player();
+    await caller.join();
+    const failingCleanup = callerForDatabase(
+      quickPvpRouter,
+      "one",
+      failStatements(db, quickPvpQueue, 1, { operations: ["delete"] }),
+    );
+    expect(await failingCleanup.leave()).toMatchObject({
+      success: true,
+      userPatch: { status: "AWAKE" },
+    });
+    expect((await quickPlayer(db, "one"))?.status).toBe("AWAKE");
+    expect(await db.query.quickPvpQueue.findFirst()).toMatchObject({
+      hasClaimed: false,
+    });
+    expect(await caller.status()).toMatchObject({ count: 0, inQueue: false });
+    expect((await caller.join()).success).toBe(true);
   });
   it("resolves leave versus match with a single owner for each player", async () => {
     const a = await player(),

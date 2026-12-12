@@ -24,6 +24,7 @@ export const getQueuedActivity = (rows: {
 }): QueuedActivity => {
   if (rows.hasDungeon) return { kind: "DUNGEON" };
   if (rows.hasEscort) return { kind: "CARAVAN" };
+  if (rows.hasQuick) return { kind: "QUICK" };
   if (rows.seat) {
     const { clanBattle, clanBattleId: lobbyId } = rows.seat;
     if (clanBattle?.battleType === "SHRINE_BATTLE")
@@ -33,7 +34,6 @@ export const getQueuedActivity = (rows: {
       return { kind: "TERRITORY", lobbyId };
     return { kind: "RAID", sector: clanBattle?.sector ?? null };
   }
-  if (rows.hasQuick) return { kind: "QUICK" };
   if (rows.hasRanked) return { kind: "RANKED" };
   return { kind: "UNKNOWN" };
 };

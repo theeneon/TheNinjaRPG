@@ -428,14 +428,17 @@ export const calcBattleResult = (
       }
       if (baseline?.quickPools) {
         const pools = baseline.quickPools;
-        result.curHealth = Math.ceil(
-          (user.curHealth * pools.maxHealth) / user.maxHealth,
+        result.curHealth = Math.min(
+          pools.maxHealth,
+          Math.ceil((user.curHealth * pools.maxHealth) / user.maxHealth),
         );
-        result.curChakra = Math.ceil(
-          (user.curChakra * pools.maxChakra) / user.maxChakra,
+        result.curChakra = Math.min(
+          pools.maxChakra,
+          Math.ceil((user.curChakra * pools.maxChakra) / user.maxChakra),
         );
-        result.curStamina = Math.ceil(
-          (user.curStamina * pools.maxStamina) / user.maxStamina,
+        result.curStamina = Math.min(
+          pools.maxStamina,
+          Math.ceil((user.curStamina * pools.maxStamina) / user.maxStamina),
         );
       }
 
