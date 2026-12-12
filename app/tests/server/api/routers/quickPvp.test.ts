@@ -286,6 +286,50 @@ describeWithDatabase("Quick PvP", () => {
       expect(u).toMatchObject(RANKED_PVP_STATS);
     expect((await quickPlayer(db, "one"))?.status).toBe("BATTLE");
   });
+  it.each(["one", "two"])(
+    "returns admission for the polling actor %s without changing combat sides",
+    async (actorId) => {
+      const a = await player(),
+        b = await staff(),
+        db = await getTestDatabase();
+      await b.setEnabled({ enabled: true });
+      await a.join();
+      await b.join();
+      await db
+        .update(quickPvpQueue)
+        .set({ createdAt: new Date(Date.now() - 10_000) })
+        .where(eq(quickPvpQueue.userId, "one"));
+      const caller = actorId === "one" ? a : b;
+      const result = await caller.match({ originSocketId: "polling-tab" });
+      expect(result).toMatchObject({
+        success: true,
+        inQueue: false,
+        requiresUserRefresh: false,
+        userPatch: { status: "BATTLE", battleId: result.battleId },
+        userDelta: { pvpFights: 1 },
+      });
+      expect(
+        "userPatch" in result && result.userPatch?.immunityUntil !== undefined,
+      ).toBe(actorId === "one");
+      const state = (await fetchBattle(db, result.battleId!))!;
+      expect(state.usersState.find((user) => user.userId === "one")?.isAggressor).toBe(
+        true,
+      );
+      expect(Pusher.prototype.trigger).toHaveBeenCalledWith(
+        actorId,
+        "event",
+        expect.objectContaining({
+          type: "battle",
+          battleId: result.battleId,
+          originSocketId: "polling-tab",
+        }),
+      );
+      expect(await caller.match()).toEqual({
+        inQueue: false,
+        battleId: result.battleId,
+      });
+    },
+  );
   it("settles against earned stats and spends the last daily Silver slot only once", async () => {
     const a = await player(),
       b = await staff(),

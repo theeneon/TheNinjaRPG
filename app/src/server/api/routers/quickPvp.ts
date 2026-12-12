@@ -124,45 +124,52 @@ export const quickPvpRouter = createTRPCRouter({
         ...getLeavePvpQueueUserUpdate(true),
       };
     }),
-  match: protectedProcedure.mutation(async ({ ctx }) => {
-    const [[entry], [opponent], user] = await Promise.all([
-      quickEntries(ctx.drizzle, ctx.userId),
-      oldestQuickOpponent(ctx.drizzle, ctx.userId),
-      quickPlayer(ctx.drizzle, ctx.userId),
-    ]);
-    if (!entry)
-      return {
-        inQueue: false,
-        battleId: user?.status === "BATTLE" ? user.battleId : undefined,
-      };
-    if (entry.expired) {
-      await retryOnDeadlock(() => releaseQuickEntry(ctx.drizzle, ctx.userId, entry.id));
-      return { inQueue: false };
-    }
-    const own = { ...entry, userId: ctx.userId };
-    if (!opponent) return { inQueue: true };
-    // Both pollers use the same sides so the initiator's rewards do not depend on latency.
-    const isFirst =
-      own.createdAt.getTime() === opponent.createdAt.getTime()
-        ? own.id < opponent.id
-        : own.createdAt < opponent.createdAt;
-    const [first, second] = isFirst ? [own, opponent] : [opponent, own];
-    const quickEntryIds = [first.id, second.id];
-    const result = await initiateBattle(
-      {
-        client: ctx.drizzle,
-        userIds: [first.userId],
-        targetIds: [second.userId],
-        biome: "arena",
-        quickEntryIds,
-        userStatDistribution: RANKED_PVP_STATS,
-        targetStatDistribution: RANKED_PVP_STATS,
-      },
-      "QUICK_PVP",
-    );
-    if (!result.success || !result.battleId)
-      return { inQueue: true, message: result.message };
-    await retryOnDeadlock(() => deleteQuickEntries(ctx.drizzle, quickEntryIds));
-    return { inQueue: false, battleId: result.battleId };
-  }),
+  match: protectedProcedure
+    .input(z.object({ originSocketId: z.string().max(128).optional() }).optional())
+    .mutation(async ({ ctx, input }) => {
+      const [[entry], [opponent], user] = await Promise.all([
+        quickEntries(ctx.drizzle, ctx.userId),
+        oldestQuickOpponent(ctx.drizzle, ctx.userId),
+        quickPlayer(ctx.drizzle, ctx.userId),
+      ]);
+      if (!entry)
+        return {
+          inQueue: false,
+          battleId: user?.status === "BATTLE" ? user.battleId : undefined,
+        };
+      if (entry.expired) {
+        await retryOnDeadlock(() =>
+          releaseQuickEntry(ctx.drizzle, ctx.userId, entry.id),
+        );
+        return { inQueue: false };
+      }
+      const own = { ...entry, userId: ctx.userId };
+      if (!opponent) return { inQueue: true };
+      // Both pollers use the same sides so the initiator's rewards do not depend on latency.
+      const isFirst =
+        own.createdAt.getTime() === opponent.createdAt.getTime()
+          ? own.id < opponent.id
+          : own.createdAt < opponent.createdAt;
+      const [first, second] = isFirst ? [own, opponent] : [opponent, own];
+      const quickEntryIds = [first.id, second.id];
+      const result = await initiateBattle(
+        {
+          client: ctx.drizzle,
+          cacheUserId: ctx.userId,
+          actionUserId: ctx.userId,
+          originSocketId: input?.originSocketId,
+          userIds: [first.userId],
+          targetIds: [second.userId],
+          biome: "arena",
+          quickEntryIds,
+          userStatDistribution: RANKED_PVP_STATS,
+          targetStatDistribution: RANKED_PVP_STATS,
+        },
+        "QUICK_PVP",
+      );
+      if (!result.success || !result.battleId)
+        return { inQueue: true, message: result.message };
+      await retryOnDeadlock(() => deleteQuickEntries(ctx.drizzle, quickEntryIds));
+      return { ...result, inQueue: false };
+    }),
 });
