@@ -1,6 +1,6 @@
 import { RANKED_ENTRY_COST, RANKED_ENTRY_LP } from "@/drizzle/constants";
 
-/** Publish queue admission when ranked selection cleanup did not change cached equipment/loadouts. */
+/** Publish ranked or Quick PvP admission; withhold the patch when selection changes need reconciliation. */
 export const getPvpQueueUserUpdate = (changedSelections: boolean) => ({
   userPatch: changedSelections ? undefined : { status: "QUEUED" as const },
 });

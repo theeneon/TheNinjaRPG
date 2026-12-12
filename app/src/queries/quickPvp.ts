@@ -14,6 +14,7 @@ const live = and(eq(queue.hasClaimed, true), eq(userData.status, "QUEUED"));
 const fresh = sql`${queue.createdAt} >= CURRENT_TIMESTAMP(3) - INTERVAL 1 DAY`;
 const enabled = and(eq(gameSetting.id, QUICK_PVP_SETTING), eq(gameSetting.value, 1));
 
+/** Read the character's queue/battle status and shared daily PvP Silver counters. */
 export const quickPlayer = (client: DrizzleClient, userId: string) =>
   client.query.userData.findFirst({
     where: eq(userData.userId, userId),
@@ -33,6 +34,7 @@ export const quickEntries = (client: DrizzleClient, userId: string) =>
     .where(and(live, eq(queue.userId, userId)))
     .limit(1);
 
+/** Find the oldest unexpired claimed opponent who is still queued and not banned. */
 export const oldestQuickOpponent = (client: DrizzleClient, userId: string) =>
   client
     .select({ id: queue.id, userId: queue.userId, createdAt: queue.createdAt })
@@ -42,6 +44,7 @@ export const oldestQuickOpponent = (client: DrizzleClient, userId: string) =>
     .orderBy(asc(queue.createdAt), asc(queue.id))
     .limit(1);
 
+/** Count unexpired claimed entries whose characters still have QUEUED status. */
 export const quickPopulation = (client: DrizzleClient) =>
   client.$count(
     queue,
@@ -52,6 +55,7 @@ export const quickPopulation = (client: DrizzleClient) =>
     ),
   );
 
+/** Create an unpublished entry; claimQuickEntry must acquire its character's queue status. */
 export const provisionQuickEntry = (
   client: DrizzleClient,
   userId: string,
@@ -74,6 +78,7 @@ export const claimQuickEntry = (
  AND ${userData.isBanned}=false AND ${withoutCaravanEscort()} AND ${withoutDungeonReservation()}
  AND ${queue.id} = ${id} AND ${queue.hasClaimed} = false`);
 
+/** Delete specific entries, optionally limiting admission/exit cleanup to unclaimed rows. */
 export const deleteQuickEntries = (
   client: DrizzleClient,
   ids: string[],
@@ -88,16 +93,20 @@ export const deleteQuickEntries = (
       ),
     );
 
+/** Remove all provisional and claimed queue rows during account deletion. */
 export const deleteQuickQueueForUser = (client: DrizzleClient, userId: string) =>
   client.delete(queue).where(eq(queue.userId, userId));
 
+/** Wake the character only while this exact claimed entry still owns its QUEUED status. */
 export const releaseQuickEntry = (client: DrizzleClient, userId: string, id: string) =>
   client.execute(sql`UPDATE ${userData} INNER JOIN ${queue} ON ${queue.userId} = ${userData.userId}
  SET ${userData.status} = 'AWAKE', ${queue.hasClaimed} = false
  WHERE ${userData.userId} = ${userId} AND ${queue.id} = ${id} AND ${live}`);
 
-// A single setting key serializes admission with shutdown. Retiring the claims in
-// the same statement also prevents a partial battle rollback from requeuing them.
+/**
+ * Serialize admission and shutdown through one setting key. Shutdown wakes queued
+ * claim owners and retires claims atomically so a battle rollback cannot requeue them.
+ */
 export const setQuickEnabled = (client: DrizzleClient, isEnabled: boolean) =>
   isEnabled
     ? client
@@ -116,6 +125,7 @@ export const setQuickEnabled = (client: DrizzleClient, isEnabled: boolean) =>
  ${queue.hasClaimed} = false, ${userData.status} = 'AWAKE'
  WHERE ${gameSetting.id} = ${QUICK_PVP_SETTING}`);
 
+/** Remove day-old entries and claimed rows without a character still queued or in battle. */
 export const cleanQuickQueue = (client: DrizzleClient) =>
   client.execute(sql`DELETE q FROM ${queue} q LEFT JOIN ${userData} u ON u.userId = q.userId
  WHERE q.createdAt < CURRENT_TIMESTAMP(3) - INTERVAL 1 DAY

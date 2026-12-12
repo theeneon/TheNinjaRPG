@@ -23,6 +23,7 @@ import type {
   UserReport,
 } from "@/drizzle/schema";
 
+/** Restrict Quick PvP availability changes to its designated content and coding staff roles. */
 export const canManageQuickPvp = (role: UserRole) =>
   ["CONTENT-ADMIN", "CODING-ADMIN", "HEAD_CONTENT"].includes(role);
 

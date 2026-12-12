@@ -15,6 +15,7 @@ import { hasRequiredRank } from "@/libs/rank";
 import { canManageQuickPvp } from "@/utils/permissions";
 import { useRequiredUserDataSelector } from "@/utils/UserContext";
 
+/** Present queue entry/exit, shared Silver progress and the authorized staff availability switch. */
 export function QuickPvpMode() {
   const { data: user } = useRequiredUserDataSelector((u) => ({
     rank: u.rank,

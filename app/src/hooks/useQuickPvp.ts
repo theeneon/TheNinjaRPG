@@ -68,6 +68,7 @@ export const useQuickMatch = () => {
   return error ? "Could not check for matches. Retrying…" : data?.message;
 };
 
+/** Show the staff availability change result and refresh queue status after every outcome. */
 export const useQuickPvpSwitch = () => {
   const utils = api.useUtils();
   return api.quickPvp.setEnabled.useMutation({
