@@ -60,6 +60,7 @@ export function ArenaOverview({ onOpen }: ArenaOverviewProps) {
   });
   const { data: quick } = api.quickPvp.status.useQuery(undefined, {
     enabled: canReadAccount,
+    staleTime: 15000,
   });
   const { data: queueCount } = api.pvpRank.getRankedQueueCount.useQuery(undefined, {
     enabled: canReadAccount,

@@ -9,6 +9,7 @@ const join = vi.fn(),
   toggle = vi.fn();
 let user = { role: "USER", rank: "CHUNIN" };
 let status = { enabled: true, inQueue: false, count: 2, earned: 19 };
+const statusQuery = vi.fn(() => ({ data: status }));
 beforeEach(() => {
   user = { role: "USER", rank: "CHUNIN" };
   status = { enabled: true, inQueue: false, count: 2, earned: 19 };
@@ -21,7 +22,7 @@ beforeEach(() => {
   Object.assign(vi.spyOn(client, "api" as never), {
     useUtils: () => ({}),
     quickPvp: {
-      status: { useQuery: () => ({ data: status }) },
+      status: { useQuery: statusQuery },
       join: mutation(join),
       leave: mutation(leave),
       setEnabled: mutation(toggle),
@@ -32,6 +33,14 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.clearAllMocks();
+});
+
+it("bounds cached status freshness while polling the open mode", () => {
+  render(<QuickPvpMode />);
+  expect(statusQuery).toHaveBeenLastCalledWith(undefined, {
+    staleTime: 15000,
+    refetchInterval: 15000,
+  });
 });
 
 it("shows the shared daily balance and switches from joining to leaving", () => {

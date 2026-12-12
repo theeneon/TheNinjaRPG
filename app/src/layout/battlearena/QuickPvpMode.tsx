@@ -21,6 +21,7 @@ export function QuickPvpMode() {
     role: u.role,
   }));
   const { data, error, refetch } = api.quickPvp.status.useQuery(undefined, {
+    staleTime: 15000,
     refetchInterval: 15000,
   });
   const join = useQuickQueueAction("join");

@@ -11,8 +11,10 @@ let towers: unknown[] = [];
 let userQuests: unknown[] = [];
 let tutorialOn = false;
 let tutorialStep = 0;
+const quickStatusQuery = vi.fn(() => ({ data: { enabled: true, count: 3 } }));
 
 beforeEach(() => {
+  quickStatusQuery.mockClear();
   tutorialOn = false;
   tutorialStep = 0;
   towers = [{ id: "t-1" }, { id: "t-2" }];
@@ -41,7 +43,7 @@ beforeEach(() => {
       },
     },
     quests: { specificQuests: { useQuery: () => ({ data: towers }) } },
-    quickPvp: { status: { useQuery: () => ({ data: { enabled: true, count: 3 } }) } },
+    quickPvp: { status: { useQuery: quickStatusQuery } },
     pvpRank: {
       getCurrentTopPlayers: {
         useQuery: () => ({
@@ -118,6 +120,14 @@ it("names the tower being climbed", () => {
   ];
   render(<ArenaOverview onOpen={vi.fn()} />);
   expect(screen.getByText("Climbing Ritual of Sotek")).toBeDefined();
+});
+
+it("bounds Quick PvP status freshness without polling the overview", () => {
+  render(<ArenaOverview onOpen={vi.fn()} />);
+  expect(quickStatusQuery).toHaveBeenLastCalledWith(undefined, {
+    enabled: true,
+    staleTime: 15000,
+  });
 });
 
 it("opens a mode from its card", () => {

@@ -174,7 +174,9 @@ describe("calcBattleResult Quick PvP pools", () => {
         ),
       ]);
       const result = calcBattleResult(battle, "hero")!;
-      expect([result.curHealth, result.curChakra, result.curStamina]).toEqual(expected);
+      expect([result.curHealth, result.curChakra, result.curStamina]).toEqual([
+        ...expected,
+      ]);
     },
   );
 });
