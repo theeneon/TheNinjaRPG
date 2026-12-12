@@ -26,7 +26,7 @@ export const quickEntries = (client: DrizzleClient, userId: string) =>
     .select({
       id: queue.id,
       createdAt: queue.createdAt,
-      expired: sql<number>`NOT (${fresh})`,
+      expired: sql<number>`NOT (${fresh})`.mapWith(Number),
     })
     .from(queue)
     .innerJoin(userData, eq(userData.userId, queue.userId))
