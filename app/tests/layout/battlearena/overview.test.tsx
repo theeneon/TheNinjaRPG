@@ -41,6 +41,7 @@ beforeEach(() => {
       },
     },
     quests: { specificQuests: { useQuery: () => ({ data: towers }) } },
+    quickPvp: { status: { useQuery: () => ({ data: { enabled: true, count: 3 } }) } },
     pvpRank: {
       getCurrentTopPlayers: {
         useQuery: () => ({
@@ -84,11 +85,18 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it("lists the five modes with their status", () => {
+it("lists the six modes with their status", () => {
   render(<ArenaOverview onOpen={vi.fn()} />);
   expect(
     screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
-  ).toEqual(["Arena", "Sparring", "Battle Pyramid", "Ranked PvP", "Training dummy"]);
+  ).toEqual([
+    "Arena",
+    "Sparring",
+    "Battle Pyramid",
+    "Ranked PvP",
+    "Quick PvP",
+    "Training dummy",
+  ]);
   expect(screen.getByText("Best match: Yama · Lv 20")).toBeDefined();
   expect(screen.getByText("Fights today: 3")).toBeDefined();
   expect(screen.getByText("2 challenges waiting")).toBeDefined();
@@ -119,12 +127,15 @@ it("opens a mode from its card", () => {
   fireEvent.click(screen.getByRole("button", { name: "Find opponents" }));
   fireEvent.click(screen.getByRole("button", { name: "See towers" }));
   fireEvent.click(screen.getByRole("button", { name: "Open ranked" }));
+  expect(document.getElementById("tutorial-battlearena-mode-Arena")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Open Quick PvP" }));
   fireEvent.click(screen.getByRole("button", { name: "Set up dummy" }));
   expect(onOpen.mock.calls.map((call) => call[0])).toEqual([
     "Arena",
     "Sparring",
     "Battle Pyramid",
     "PVP Rank",
+    "Quick PvP",
     "Training",
   ]);
 });
