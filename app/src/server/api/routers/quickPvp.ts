@@ -125,7 +125,7 @@ export const quickPvpRouter = createTRPCRouter({
       };
     }),
   match: protectedProcedure
-    .input(z.object({ originSocketId: z.string().max(128).optional() }).optional())
+    .input(z.object({ originSocketId: z.string().max(128).optional() }).nullish())
     .mutation(async ({ ctx, input }) => {
       const [[entry], [opponent], user] = await Promise.all([
         quickEntries(ctx.drizzle, ctx.userId),
